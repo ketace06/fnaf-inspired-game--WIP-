@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/freddynose.mp3-0fa8c6b4609aded89f7af29b280d95c5.mp3str"
+
+[deps]
+
+source_file="res://Audios/freddynose.mp3"
+dest_files=[ "res://.import/freddynose.mp3-0fa8c6b4609aded89f7af29b280d95c5.mp3str" ]
+
+[params]
+
+loop=false
+loop_offset=0

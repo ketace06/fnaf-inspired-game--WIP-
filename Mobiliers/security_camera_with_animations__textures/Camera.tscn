@@ -1,0 +1,42 @@
+[gd_scene load_steps=4 format=2]
+
+[ext_resource path="res://Mobiliers/security_camera_with_animations__textures/scene.gltf" type="PackedScene" id=1]
+
+[sub_resource type="SpatialMaterial" id=1]
+albedo_color = Color( 1, 0, 0, 1 )
+emission_enabled = true
+emission = Color( 1, 0, 0, 1 )
+emission_energy = 1.0
+emission_operator = 0
+emission_on_uv2 = false
+
+[sub_resource type="CylinderMesh" id=2]
+material = SubResource( 1 )
+
+[node name="scene" instance=ExtResource( 1 )]
+
+[node name="BoneAttachment" type="BoneAttachment" parent="Sketchfab_model/Camerafbx/Object_2/RootNode/Object_4/Skeleton" index="4"]
+transform = Transform( 3.36615e-18, -1, -1.22465e-16, 0.999999, 3.22557e-18, 0.00114786, -0.0011478, -1.22468e-16, 0.999999, -1.18329e-30, 30.181, 28.798 )
+bone_name = "StemJoint_01"
+
+[node name="Camera" type="Camera" parent="Sketchfab_model/Camerafbx/Object_2/RootNode/Object_4/Skeleton/BoneAttachment" index="0"]
+transform = Transform( -4.77734e-06, 96.5926, 25.8819, 3.08536e-06, 25.8819, -96.5926, -100, -3.81601e-06, -4.2167e-06, 4.39324, 31.2562, 1.1078 )
+fov = 65.0
+size = 2.0
+
+[node name="SpotLight" type="SpotLight" parent="Sketchfab_model/Camerafbx/Object_2/RootNode/Object_4/Skeleton/BoneAttachment" index="1"]
+transform = Transform( 93.5129, -0.409007, 35.4283, 35.4305, 1.40343, -93.5025, -0.11478, 99.9893, 1.4573, 7.53163, 22.9275, 2.78245e-15 )
+shadow_enabled = true
+spot_range = 7.45949
+spot_angle = 30.0
+spot_angle_attenuation = 0.5
+
+[node name="RecLed" type="MeshInstance" parent="Sketchfab_model/Camerafbx/Object_2/RootNode/Object_4/Skeleton/BoneAttachment" index="2"]
+transform = Transform( 0.39018, -0.00804131, -1.78857e-16, 0.108558, 0.0289022, 5.93068e-16, 1.33444e-17, -4.58746e-17, 0.405, 3.76625, 20.8036, 2.53503e-15 )
+mesh = SubResource( 2 )
+
+[node name="OmniLight" type="OmniLight" parent="Sketchfab_model/Camerafbx/Object_2/RootNode/Object_4/Skeleton/BoneAttachment/RecLed" index="0"]
+transform = Transform( 246.914, -6.86646e-05, -1.76183e-19, 6.10352e-05, 3333.33, -6.93889e-18, 8.80914e-20, 2.98156e-19, 246.914, -0.401115, 33.9893, 4.15065e-15 )
+light_color = Color( 1, 0, 0, 1 )
+shadow_enabled = true
+omni_range = 0.1

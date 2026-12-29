@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/emilianodleon-camera-blip-395761.mp3-a3c07178cd4dfec155b1bb96e803bf14.mp3str"
+
+[deps]
+
+source_file="res://Audios/emilianodleon-camera-blip-395761.mp3"
+dest_files=[ "res://.import/emilianodleon-camera-blip-395761.mp3-a3c07178cd4dfec155b1bb96e803bf14.mp3str" ]
+
+[params]
+
+loop=false
+loop_offset=0

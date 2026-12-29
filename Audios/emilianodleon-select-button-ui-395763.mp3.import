@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/emilianodleon-select-button-ui-395763.mp3-5e2967018e154e210a0d5db854138b30.mp3str"
+
+[deps]
+
+source_file="res://Audios/emilianodleon-select-button-ui-395763.mp3"
+dest_files=[ "res://.import/emilianodleon-select-button-ui-395763.mp3-5e2967018e154e210a0d5db854138b30.mp3str" ]
+
+[params]
+
+loop=false
+loop_offset=0
