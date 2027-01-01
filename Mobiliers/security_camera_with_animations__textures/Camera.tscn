@@ -15,8 +15,11 @@ material = SubResource( 1 )
 
 [node name="scene" instance=ExtResource( 1 )]
 
+[node name="Skeleton" parent="Sketchfab_model/Camerafbx/Object_2/RootNode/Object_4" index="0"]
+bones/2/bound_children = [ NodePath("BoneAttachment") ]
+
 [node name="BoneAttachment" type="BoneAttachment" parent="Sketchfab_model/Camerafbx/Object_2/RootNode/Object_4/Skeleton" index="4"]
-transform = Transform( 3.36615e-18, -1, -1.22465e-16, 0.999999, 3.22557e-18, 0.00114786, -0.0011478, -1.22468e-16, 0.999999, -1.18329e-30, 30.181, 28.798 )
+transform = Transform( 3.36616e-18, -1.22465e-16, 1, 0.999999, 0.00114798, -3.22557e-18, -0.00114792, 0.999999, 1.22468e-16, -1.18329e-30, 30.181, 28.798 )
 bone_name = "StemJoint_01"
 
 [node name="Camera" type="Camera" parent="Sketchfab_model/Camerafbx/Object_2/RootNode/Object_4/Skeleton/BoneAttachment" index="0"]
@@ -27,7 +30,7 @@ size = 2.0
 [node name="SpotLight" type="SpotLight" parent="Sketchfab_model/Camerafbx/Object_2/RootNode/Object_4/Skeleton/BoneAttachment" index="1"]
 transform = Transform( 93.5129, -0.409007, 35.4283, 35.4305, 1.40343, -93.5025, -0.11478, 99.9893, 1.4573, 7.53163, 22.9275, 2.78245e-15 )
 shadow_enabled = true
-spot_range = 7.45949
+spot_range = 8.0
 spot_angle = 30.0
 spot_angle_attenuation = 0.5
 

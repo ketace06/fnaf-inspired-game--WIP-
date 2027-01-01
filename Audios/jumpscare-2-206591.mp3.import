@@ -11,5 +11,5 @@ dest_files=[ "res://.import/jumpscare-2-206591.mp3-5d75efeb2771adc42bf827ce571fb
 
 [params]
 
-loop=true
+loop=false
 loop_offset=0

@@ -13,11 +13,12 @@ sun_energy = 16.0
 [resource]
 background_sky = SubResource( 1 )
 background_energy = 0.0
+ambient_light_energy = 0.0
+ambient_light_sky_contribution = 0.0
 fog_height_min = 0.0
 fog_height_max = 100.0
 tonemap_mode = 2
 tonemap_exposure = 0.64
-ss_reflections_enabled = true
 ssao_enabled = true
 ssao_quality = 0
 dof_blur_far_distance = 11.3

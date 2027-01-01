@@ -22,6 +22,19 @@ export var wall_mask = 1              # couche physique des murs ET du sol
 export var investigate_steps_pitch = 0.7
 export var play_steps_in_wander = true
 
+# Heartbeat (CHASE + INVESTIGATE + SEARCH)
+export var investigate_heartbeat_pitch = 1.0
+export var search_heartbeat_pitch = 0.85
+export var chase_heartbeat_pitch = 1.15
+
+# Vibration des pas manette (petit un poil + gros un peu plus, sous heartbeat/jumpscare)
+export var step_vibration_enabled = true
+export var step_vibration_distance = 11.0
+export var step_vibration_interval = 0.3
+export var step_vibration_duration = 0.2
+export var step_vibration_max_weak = 0.2
+export var step_vibration_max_strong = 0.4
+
 # Vitesse d'animation en patrouille
 export var wander_anim_speed = 0.55
 
@@ -30,6 +43,8 @@ export var cell_size = 0.5
 export var probe_radius = 0.35        # doit rester > cell_size / 2
 export var probe_height = 0.9         # hauteur de test au-dessus du sol
 export var grid_padding = 6.0
+
+export var alert_tracking = 4.0      # alerte Shadow : secondes pendant lesquelles il suit ta position
 
 export var dwell_min = 10.0
 export var dwell_max = 40.0
@@ -42,7 +57,7 @@ export var anim_search = "Jack_O_Bonnie--Glimpse"
 export var anim_jumpscare = "Jack_O_Bonnie--Jumpscare"
 export var transform_bn_path = NodePath("transform_bn")
 
-onready var player = get_node_or_null("../Player")
+onready var player = get_node_or_null("../../Player")
 onready var anim = get_node_or_null("AnimationPlayer")
 onready var seen_audio = get_node_or_null("Seen")
 onready var steps = get_node_or_null("Steps")
@@ -74,20 +89,28 @@ var current_anim = ""
 var bn_base = Transform.IDENTITY
 var _raycast_seeing_player = false
 var _steps_base_pitch = 1.0
+var _heartbeat_from_bonnie = false
+var _heartbeat_base_pitch = 1.0
+var _step_vib_timer = 0.0
+var _steps_was_playing = false
 var glimpses = []          # toutes les animations "Glimpse" trouvées
 var last_glimpse = ""
 var doors = []             # colliders du groupe "door"
 const SIGHT_LAYER = 1 << 19    # couche 20, réservée à la vue (ne l'utilise pas ailleurs)
+var hunt_timer = 0.0
 var blocked_time = 0.0
 var blocked_points = []        # [position, secondes restantes]
 
 # ---------- Démarrage ----------
 func _ready():
 	randomize()
+	add_to_group("bonnie")
 	if transform_bn:
 		bn_base = transform_bn.transform
 	if steps and "pitch_scale" in steps:
 		_steps_base_pitch = steps.pitch_scale
+	if player and player.get("heartbeatAudio") != null:
+		_heartbeat_base_pitch = player.heartbeatAudio.pitch_scale
 	if anim:
 		for a in anim.get_animation_list():
 			if "Glimpse" in a:
@@ -105,13 +128,13 @@ func _ready():
 	_pick_spot()
 
 func _find_spots():
-	var holder = get_tree().get_root().find_node("WanderPoints", true, false)
+	var holder = get_tree().get_root().find_node("WanderPointsBonnie", true, false)
 	if holder:
 		for child in holder.get_children():
 			if child is Spatial:
 				spots.append(child)
 	if spots.empty():
-		push_warning("Bonnie : aucun Position3D trouvé sous WanderPoints")
+		push_warning("Bonnie : aucun Position3D trouvé sous WanderPointsBonnie")
 
 # ---------- Grille : on teste le VOLUME de Bonnie, pas un simple rayon ----------
 func _excluded():
@@ -367,7 +390,7 @@ func _can_see_player():
 			return false
 	return _view_is_clear(eye, target)
 
-# ---------- Audio des pas ----------
+# ---------- Audio des pas & vibration ----------
 func _set_steps_pitch(target_pitch):
 	if not steps or not ("pitch_scale" in steps):
 		return
@@ -382,6 +405,10 @@ func _update_steps_audio():
 		_set_steps_pitch(1.0)
 		if not steps.playing:
 			steps.play()
+	elif state == State.INVESTIGATE:
+		_set_steps_pitch(investigate_steps_pitch)
+		if not steps.playing:
+			steps.play()
 	elif state == State.WANDER and play_steps_in_wander:
 		_set_steps_pitch(investigate_steps_pitch)
 		if not steps.playing:
@@ -390,6 +417,101 @@ func _update_steps_audio():
 		if steps.playing:
 			steps.stop()
 		_set_steps_pitch(1.0)
+
+func _update_step_vibration(delta):
+	if not step_vibration_enabled or not is_instance_valid(player) or player.get("isDead"):
+		_step_vib_timer = 0.0
+		_steps_was_playing = false
+		return
+	if not player.has_method("vibrate_controller"):
+		return
+
+	var has_steps_stream = (steps != null and steps.get("stream") != null)
+	var steps_playing = (steps != null and steps.playing)
+	var moving_state = (state == State.WANDER or state == State.INVESTIGATE or state == State.CHASE)
+	var active_walk = steps_playing if has_steps_stream else moving_state
+
+	if not active_walk:
+		_step_vib_timer = 0.0
+		_steps_was_playing = false
+		return
+
+	var dist = global_transform.origin.distance_to(player.global_transform.origin)
+	if dist > step_vibration_distance:
+		_step_vib_timer = 0.0
+		_steps_was_playing = steps_playing
+		return
+
+	var pitch = steps.pitch_scale if (steps and "pitch_scale" in steps) else 1.0
+	var interval = max(step_vibration_interval / max(pitch, 0.2), 0.16)
+
+	if steps_playing and not _steps_was_playing:
+		_step_vib_timer = 0.0
+	_steps_was_playing = steps_playing
+
+	_step_vib_timer -= delta
+	if _step_vib_timer <= 0.0:
+		_step_vib_timer = interval
+		var falloff = 1.0 - clamp(dist / max(step_vibration_distance, 0.1), 0.0, 1.0)
+		var state_mult = 1.15 if state == State.CHASE else (1.0 if state == State.INVESTIGATE else 0.75)
+		var weak = step_vibration_max_weak * falloff * state_mult
+		var strong = step_vibration_max_strong * falloff * state_mult
+		if weak > 0.02 or strong > 0.04:
+			player.vibrate_controller(weak, strong, step_vibration_duration)
+
+func _update_heartbeat_audio():
+	if not is_instance_valid(player):
+		return
+	var hb = player.get("heartbeatAudio")
+	if hb == null:
+		return
+
+	var want_hb = (state == State.CHASE or state == State.INVESTIGATE or state == State.SEARCH)
+	if want_hb:
+		if not hb.playing:
+			hb.play()
+			_heartbeat_from_bonnie = true
+		var target_mult = chase_heartbeat_pitch
+		if state == State.INVESTIGATE:
+			target_mult = investigate_heartbeat_pitch
+		elif state == State.SEARCH:
+			target_mult = search_heartbeat_pitch
+		hb.pitch_scale = _heartbeat_base_pitch * target_mult
+	elif _heartbeat_from_bonnie:
+		hb.pitch_scale = _heartbeat_base_pitch
+		if hb.playing:
+			hb.stop()
+		_heartbeat_from_bonnie = false
+
+# ---------- Alerte de Shadow Bonnie : il sait ou tu es ----------
+func alert_player():
+	if state == State.LOADING or state == State.JUMPSCARED or not is_instance_valid(player):
+		return
+	if state == State.CHASE:
+		return
+	blocked_points.clear()
+	hunt_timer = alert_tracking
+	repath_timer = 0.5
+	last_seen_pos = player.global_transform.origin
+	state = State.INVESTIGATE
+	_go_to(last_seen_pos)
+	if seen_audio and not seen_audio.playing:
+		seen_audio.play()
+	_update_steps_audio()
+
+# Pendant l'alerte il met la cible a jour, sauf s'il a ete arrete (porte...)
+func _process_hunt(delta):
+	if hunt_timer <= 0.0:
+		return
+	if state != State.INVESTIGATE:
+		hunt_timer = 0.0
+		return
+	hunt_timer -= delta
+	repath_timer -= delta
+	if repath_timer <= 0.0:
+		repath_timer = 0.5
+		last_seen_pos = player.global_transform.origin
+		_go_to(last_seen_pos)
 
 # ---------- Boucle ----------
 func _physics_process(delta):
@@ -408,6 +530,8 @@ func _physics_process(delta):
 		if state != State.CHASE:
 			_start_chase()
 
+	_process_hunt(delta)
+
 	match state:
 		State.CHASE:
 			_process_chase(delta, sees)
@@ -421,11 +545,13 @@ func _physics_process(delta):
 			_process_wait(delta)
 
 	_update_steps_audio()
+	_update_heartbeat_audio()
 	var before = global_transform.origin
 	var wanted = Vector2(velocity.x, velocity.z)
 	velocity = move_and_slide(velocity, Vector3.UP)
 	_check_blocked(delta, before, wanted, sees)
 	_check_stuck(delta)
+	_update_step_vibration(delta)
 
 func _start_chase():
 	state = State.CHASE
@@ -510,9 +636,9 @@ func _input(event):
 	if not calibration_keys or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	var step = 0.0
-	if event.scancode == KEY_F9:
+	if event.scancode == KEY_F10:
 		step = -15.0
-	elif event.scancode == KEY_F10:
+	elif event.scancode == KEY_F11:
 		step = 15.0
 	if step != 0.0:
 		walk_yaw_offset = wrapf(walk_yaw_offset + step, -180.0, 180.0)
@@ -620,6 +746,7 @@ func _on_JumpscareArea_body_entered(body):
 func trigger_jumpscare():
 	state = State.JUMPSCARED
 	velocity = Vector3.ZERO
+	_heartbeat_from_bonnie = false
 	_update_steps_audio()
 	_update_player_raycast_immersion(false)
 	_play(anim_jumpscare)

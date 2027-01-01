@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/freesound_community-metallic-door-shut-98740.mp3-2b239721bcbaccd8ea358bbe4440ef10.mp3str"
+
+[deps]
+
+source_file="res://Audios/freesound_community-metallic-door-shut-98740.mp3"
+dest_files=[ "res://.import/freesound_community-metallic-door-shut-98740.mp3-2b239721bcbaccd8ea358bbe4440ef10.mp3str" ]
+
+[params]
+
+loop=false
+loop_offset=0

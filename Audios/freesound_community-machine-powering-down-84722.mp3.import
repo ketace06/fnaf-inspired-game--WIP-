@@ -1,0 +1,15 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+path="res://.import/freesound_community-machine-powering-down-84722.mp3-f169851b1d59c376fa8cb716e27f4406.mp3str"
+
+[deps]
+
+source_file="res://Audios/freesound_community-machine-powering-down-84722.mp3"
+dest_files=[ "res://.import/freesound_community-machine-powering-down-84722.mp3-f169851b1d59c376fa8cb716e27f4406.mp3str" ]
+
+[params]
+
+loop=false
+loop_offset=0
